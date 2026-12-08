@@ -66,7 +66,7 @@
     },
     {
       "id": "lEQa",
-      "code_hash": "29a30d5fcc39e9089da212ae294ff0fb",
+      "code_hash": "387ee70b22945db8351894ccd236ebc4",
       "outputs": [
         {
           "type": "data",
@@ -92,7 +92,7 @@
     },
     {
       "id": "Xref",
-      "code_hash": "c44c53a665b14c429acd90a0dbc5e59e",
+      "code_hash": "5ff4851f550d00da918e9cba12f12deb",
       "outputs": [
         {
           "type": "data",
@@ -237,7 +237,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\ny_ unsat\novfl unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(3 == pc,\n     2 == pc_,\n     Not(Extract(4, 4, ZeroExt(1, x) + ZeroExt(1, x)) == 1),\n     x_ == 2*x,\n     y_ == UDiv(y, 2),\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
+          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\ny_ unsat\novfl unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(3 == pc,\n     2 == pc_,\n     Not(Extract(8, 8, ZeroExt(1, x) + ZeroExt(1, x)) == 1),\n     x_ == 2*x,\n     y_ == UDiv(y, 2),\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
           "mimetype": "text/plain"
         }
       ]
@@ -270,7 +270,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(Not(Extract(4, 4, ZeroExt(1, z) + ZeroExt(1, x)) == 1),\n     4 == pc,\n     2 == pc_,\n     x_ == x,\n     y_ == y - 1,\n     z_ == z + x,\n     a_ == a,\n     b_ == b)]\n",
+          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(Not(Extract(8, 8, ZeroExt(1, z) + ZeroExt(1, x)) == 1),\n     4 == pc,\n     2 == pc_,\n     x_ == x,\n     y_ == y - 1,\n     z_ == z + x,\n     a_ == a,\n     b_ == b)]\n",
           "mimetype": "text/plain"
         }
       ]
@@ -303,7 +303,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\novfl unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(3 == pc,\n     6 == pc_,\n     Extract(4, 4, ZeroExt(1, x) + ZeroExt(1, x)) == 1,\n     x_ == x,\n     y_ == y,\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
+          "text": "sat\npc unsat\npc_ unsat\nx_ unsat\novfl unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(3 == pc,\n     6 == pc_,\n     Extract(8, 8, ZeroExt(1, x) + ZeroExt(1, x)) == 1,\n     x_ == x,\n     y_ == y,\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
           "mimetype": "text/plain"
         }
       ]
@@ -336,7 +336,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "sat\npc unsat\npc_ unsat\novfl unsat\nx_ unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(4 == pc,\n     6 == pc_,\n     Extract(4, 4, ZeroExt(1, z) + ZeroExt(1, x)) == 1,\n     x_ == x,\n     y_ == y,\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
+          "text": "sat\npc unsat\npc_ unsat\novfl unsat\nx_ unsat\ny_ unsat\nz_ unsat\na_ unsat\nb_ unsat\n[And(ULE(1, pc), UGE(6, pc)),\n And(4 == pc,\n     6 == pc_,\n     Extract(8, 8, ZeroExt(1, z) + ZeroExt(1, x)) == 1,\n     x_ == x,\n     y_ == y,\n     z_ == z,\n     a_ == a,\n     b_ == b)]\n",
           "mimetype": "text/plain"
         }
       ]
@@ -402,7 +402,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "base sat\nstop unsat\nerror unsat\nskip sat\nleft sat\nright sat\npc_ == init unsat\n[And(ULE(1, pc), UGE(6, pc)),\n Or(And(2 == pc,\n        5 == pc_,\n        y == 0,\n        x_ == x,\n        y_ == y,\n        z == z_,\n        a_ == a,\n        b_ == b),\n    And(2 == pc,\n        3 == pc_,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b,\n        y & 1 == 0,\n        y != 0),\n    And(2 == pc,\n        4 == pc_,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b,\n        y & 1 != 0,\n        y != 0),\n    And(3 == pc,\n        2 == pc_,\n        Not(Extract(4, 4, ZeroExt(1, x) + ZeroExt(1, x)) ==\n            1),\n        x_ == 2*x,\n        y_ == UDiv(y, 2),\n        z_ == z,\n        a_ == a,\n        b_ == b),\n    And(Not(Extract(4, 4, ZeroExt(1, z) + ZeroExt(1, x)) ==\n            1),\n        4 == pc,\n        2 == pc_,\n        x_ == x,\n        y_ == y - 1,\n        z_ == z + x,\n        a_ == a,\n        b_ == b),\n    And(3 == pc,\n        6 == pc_,\n        Extract(4, 4, ZeroExt(1, x) + ZeroExt(1, x)) == 1,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b),\n    And(4 == pc,\n        6 == pc_,\n        Extract(4, 4, ZeroExt(1, z) + ZeroExt(1, x)) == 1,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b))]\n",
+          "text": "base sat\nstop unsat\nerror unsat\nskip sat\nleft sat\nright sat\npc_ == init unsat\n[And(ULE(1, pc), UGE(6, pc)),\n Or(And(2 == pc,\n        5 == pc_,\n        y == 0,\n        x_ == x,\n        y_ == y,\n        z == z_,\n        a_ == a,\n        b_ == b),\n    And(2 == pc,\n        3 == pc_,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b,\n        y & 1 == 0,\n        y != 0),\n    And(2 == pc,\n        4 == pc_,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b,\n        y & 1 != 0,\n        y != 0),\n    And(3 == pc,\n        2 == pc_,\n        Not(Extract(8, 8, ZeroExt(1, x) + ZeroExt(1, x)) ==\n            1),\n        x_ == 2*x,\n        y_ == UDiv(y, 2),\n        z_ == z,\n        a_ == a,\n        b_ == b),\n    And(Not(Extract(8, 8, ZeroExt(1, z) + ZeroExt(1, x)) ==\n            1),\n        4 == pc,\n        2 == pc_,\n        x_ == x,\n        y_ == y - 1,\n        z_ == z + x,\n        a_ == a,\n        b_ == b),\n    And(3 == pc,\n        6 == pc_,\n        Extract(8, 8, ZeroExt(1, x) + ZeroExt(1, x)) == 1,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b),\n    And(4 == pc,\n        6 == pc_,\n        Extract(8, 8, ZeroExt(1, z) + ZeroExt(1, x)) == 1,\n        x_ == x,\n        y_ == y,\n        z_ == z,\n        a_ == a,\n        b_ == b))]\n",
           "mimetype": "text/plain"
         }
       ]
@@ -468,7 +468,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "unsat\nunsat\n",
+          "text": "sat\n0 2 5 5 0\n1 4 5 5 0\n2 2 5 4 5\n3 3 5 4 5\n4 2 10 2 5\n5 3 10 2 5\n6 2 20 1 5\n7 4 20 1 5\n8 2 20 0 25\n9 5 20 0 25\nunsat\n",
           "mimetype": "text/plain"
         }
       ]
@@ -501,7 +501,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "[3, 7, 15, 11, 4, 13]\n[2, 14, 7, 11, 4, 13]\nb) unrestricted 1 (unsat, sat)\nb) unrestricted 2 (unsat, unsat)\nb) unrestricted 3 (unsat, unsat)\nb) unrestricted 4 (unsat, unsat)\nb) unrestricted 5 (unsat, unsat)\n[4, 5, 0, 0, 1, 0]\n[2, 5, 15, 5, 1, 0]\nstrong    1 (unsat, sat)\nstrong    2 (unsat, unsat)\nstrong    3 (unsat, unsat)\nstrong    4 (unsat, unsat)\nstrong    5 (unsat, unsat)\n[4, 7, 0, 9, 3, 3]\n[6, 7, 0, 9, 3, 3]\nc)  1 (unsat, sat)\nc)  2 (unsat, unsat)\nc)  3 (unsat, unsat)\nc)  4 (unsat, unsat)\nc)  5 (unsat, unsat)\ny != 0    1 (unsat, unsat)\ny != 0    2 (unsat, unsat)\ny != 0    3 (unsat, unsat)\ny != 0    4 (unsat, unsat)\ny != 0    5 (unsat, unsat)\n",
+          "text": "[3, 74, 33, 203, 49, 101]\n[2, 148, 16, 203, 49, 101]\nb) unrestricted 1 (unsat, sat)\nb) unrestricted 2 (unsat, unsat)\nb) unrestricted 3 (unsat, unsat)\nb) unrestricted 4 (unsat, unsat)\nb) unrestricted 5 (unsat, unsat)\n[4, 107, 0, 140, 10, 14]\n[2, 107, 255, 247, 10, 14]\nstrong    1 (unsat, sat)\nstrong    2 (unsat, unsat)\nstrong    3 (unsat, unsat)\nstrong    4 (unsat, unsat)\nstrong    5 (unsat, unsat)\n[4, 109, 0, 150, 15, 10]\n[6, 109, 0, 150, 15, 10]\nc)  1 (unsat, sat)\nc)  2 (unsat, unsat)\nc)  3 (unsat, unsat)\nc)  4 (unsat, unsat)\nc)  5 (unsat, unsat)\ny != 0    1 (unsat, unsat)\ny != 0    2 (unsat, unsat)\ny != 0    3 (unsat, unsat)\ny != 0    4 (unsat, unsat)\ny != 0    5 (unsat, unsat)\n",
           "mimetype": "text/plain"
         }
       ]

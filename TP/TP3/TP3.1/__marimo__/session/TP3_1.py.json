@@ -1,0 +1,312 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.25.0",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "1d0db38904205bec4d6f6f6a1f6cec3e",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "d386c96b46aceec7517b6fe7bd6f6f9e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"tp3-exercicio-1-exclusao-mutua-num-anel-com-testemunho\">TP3 \u2014 Exerc\u00edcio 1: exclus\u00e3o m\u00fatua num anel com testemunho</h1>\n<span class=\"paragraph\">N processos est\u00e3o dispostos em anel e partilham um \u00fanico testemunho (token). S\u00f3 quem tem o testemunho pode entrar na sec\u00e7\u00e3o cr\u00edtica; ao sair, passa-o ao vizinho <marimo-tex class=\"arithmatex\">||((i+1) \\bmod N||)</marimo-tex>. Queremos provar que dois processos nunca est\u00e3o ao mesmo tempo na sec\u00e7\u00e3o cr\u00edtica.</span>\n<span class=\"paragraph\">Neste notebook:</span>\n<ol>\n<li>constru\u00edmos o SFOTS proposicional em Z3, parametrizado por N;</li>\n<li>mostramos que a k-indu\u00e7\u00e3o falha para k pequenos e explicamos o contra-exemplo;</li>\n<li>provamos a seguran\u00e7a com PDR e com o algoritmo de interpolantes e invariantes (interpolantes calculados via CHCs), verificando os invariantes de forma independente;</li>\n<li>estudamos uma variante com regenera\u00e7\u00e3o do testemunho, que \u00e9 insegura;</li>\n<li>comparamos PDR, interpolantes e Spacer para N crescente.</li>\n</ol></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "2496d89ce278dc945667831cd6630e41",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "3d2819709d1ac69d8421749f7d0c5419",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"1-parametros\">1. Par\u00e2metros</h2>\n<span class=\"paragraph\">Todos os valores que se podem alterar est\u00e3o nesta c\u00e9lula:</span>\n<table>\n<thead>\n<tr>\n<th>Par\u00e2metro</th>\n<th>Significado</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>N</td>\n<td>n\u00famero de processos usado nas al\u00edneas 1 a 4</td>\n</tr>\n<tr>\n<td>K_MAX_INDUCAO</td>\n<td>maior k testado na k-indu\u00e7\u00e3o</td>\n</tr>\n<tr>\n<td>K_MAX_BMC</td>\n<td>profundidade m\u00e1xima do BMC e do algoritmo de interpolantes</td>\n</tr>\n<tr>\n<td>MAX_FRAMES_PDR</td>\n<td>n\u00famero m\u00e1ximo de frames do PDR (pdr_lia.py)</td>\n</tr>\n<tr>\n<td>MAX_PASSOS_PDR</td>\n<td>n\u00famero m\u00e1ximo de obriga\u00e7\u00f5es tratadas pelo PDR</td>\n</tr>\n<tr>\n<td>NS_COMPARACAO</td>\n<td>valores de N usados na compara\u00e7\u00e3o final</td>\n</tr>\n</tbody>\n</table></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "0cdfaeaf4f45cf6cc473bf25555442d5",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "c5cd6ae445e1df6433653bdbc8719ffa",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"2-o-sfots-proposicional\">2. O SFOTS proposicional</h2>\n<span class=\"paragraph\">Cada processo i tem tr\u00eas vari\u00e1veis booleanas: w_i (\u00e0 espera), c_i (na sec\u00e7\u00e3o cr\u00edtica) e t_i (tem o testemunho). Um estado \u00e9 uma c\u00f3pia das 3N vari\u00e1veis; para descrever tra\u00e7os usamos c\u00f3pias numeradas <marimo-tex class=\"arithmatex\">||(s_0, s_1, \\dots||)</marimo-tex> (as vari\u00e1veis chamam-se <code>w0_k</code>, <code>c0_k</code>, ...).</span>\n<span class=\"paragraph\">Estado inicial: todos inativos e s\u00f3 o processo 0 tem o testemunho</span>\n<marimo-tex class=\"arithmatex\">||[I \\equiv \\bigwedge_i \\neg w_i \\wedge \\neg c_i \\;\\wedge\\; t_0 \\wedge \\bigwedge_{i&gt;0} \\neg t_i||]</marimo-tex><span class=\"paragraph\">Estado de erro: <marimo-tex class=\"arithmatex\">||(E \\equiv \\bigvee_{i&lt;j} c_i \\wedge c_j||)</marimo-tex>.</span>\n<span class=\"paragraph\">A rela\u00e7\u00e3o de transi\u00e7\u00e3o \u00e9 a disjun\u00e7\u00e3o de 4N a\u00e7\u00f5es (uma por regra e por processo). Seja <marimo-tex class=\"arithmatex\">||(j = (i+1) \\bmod N||)</marimo-tex> e \"inativo\" <marimo-tex class=\"arithmatex\">||(\\equiv \\neg w_i \\wedge \\neg c_i||)</marimo-tex>:</span>\n<table>\n<thead>\n<tr>\n<th>A\u00e7\u00e3o</th>\n<th>Guarda</th>\n<th>Efeito</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>pedir<marimo-tex class=\"arithmatex\">||(_i||)</marimo-tex></td>\n<td>inativo</td>\n<td><marimo-tex class=\"arithmatex\">||(w_i' = 1||)</marimo-tex></td>\n</tr>\n<tr>\n<td>entrar<marimo-tex class=\"arithmatex\">||(_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(w_i \\wedge t_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(w_i' = 0,\\ c_i' = 1||)</marimo-tex></td>\n</tr>\n<tr>\n<td>sair<marimo-tex class=\"arithmatex\">||(_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(c_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(c_i' = 0,\\ w_i'=0,\\ t_i' = 0,\\ t_j' = 1||)</marimo-tex></td>\n</tr>\n<tr>\n<td>passar<marimo-tex class=\"arithmatex\">||(_i||)</marimo-tex></td>\n<td>inativo <marimo-tex class=\"arithmatex\">||(\\wedge\\ t_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(t_i' = 0,\\ t_j' = 1||)</marimo-tex></td>\n</tr>\n<tr>\n<td>regenerar<marimo-tex class=\"arithmatex\">||(_i||)</marimo-tex> (s\u00f3 na variante)</td>\n<td><marimo-tex class=\"arithmatex\">||(w_i \\wedge \\neg t_i||)</marimo-tex></td>\n<td><marimo-tex class=\"arithmatex\">||(t_i' = 1||)</marimo-tex></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Decis\u00f5es de modela\u00e7\u00e3o:</span>\n<ul>\n<li>Em cada a\u00e7\u00e3o todas as vari\u00e1veis n\u00e3o mencionadas ficam iguais (frame). Assim s\u00f3 um processo se move, como pede o enunciado; a \u00fanica exce\u00e7\u00e3o \u00e9 o testemunho do vizinho, que muda no sair e no passar.</li>\n<li>Na regra sair a guarda \u00e9 s\u00f3 c_i, como no enunciado. Nos estados acess\u00edveis quem est\u00e1 em c_i tem sempre o testemunho, por isso exigir tamb\u00e9m t_i n\u00e3o mudaria o comportamento acess\u00edvel.</li>\n<li>A regra sair p\u00f5e t_j' = 1 sem olhar ao valor anterior de t_j. Em estados inacess\u00edveis com dois testemunhos estes podem \"fundir-se\"; isto s\u00f3 importa para os contra-exemplos da k-indu\u00e7\u00e3o.</li>\n<li>Exigimos <marimo-tex class=\"arithmatex\">||(N \\ge 2||)</marimo-tex>: com N=1 o vizinho \u00e9 o pr\u00f3prio processo e as regras sair/passar contradizem-se (<marimo-tex class=\"arithmatex\">||(t_0'=0||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(t_0'=1||)</marimo-tex>).</li>\n<li>Usamos a API do Z3 diretamente (e n\u00e3o o pySMT) porque precisamos do motor de CHCs do Z3 (Spacer) para os interpolantes e para a compara\u00e7\u00e3o; assim todas as partes usam as mesmas f\u00f3rmulas.</li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "24bf989a0129ae89fb1277ac97acb174",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "98e1537b414e70e283b95bc98d6fed03",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"3-funcoes-auxiliares\">3. Fun\u00e7\u00f5es auxiliares</h2>\n<span class=\"paragraph\">Fun\u00e7\u00f5es usadas por todos os algoritmos:</span>\n<ul>\n<li>mudar de c\u00f3pia uma f\u00f3rmula (de s_a para s_b), contar o tamanho de uma f\u00f3rmula (n\u00famero de n\u00f3s distintos da \u00e1rvore, depois de simplificar) e avaliar estados num modelo;</li>\n<li>desenhar um tra\u00e7o como uma grelha (linhas = estados, colunas = processos). Em cada casa: \"\u00b7\" inativo, \"W\" \u00e0 espera, \"C\" na sec\u00e7\u00e3o cr\u00edtica, e \"\u25cf\" se tem o testemunho;</li>\n<li>verificar de forma independente um invariante J, com um solver novo, atrav\u00e9s das tr\u00eas condi\u00e7\u00f5es</li>\n</ul>\n<marimo-tex class=\"arithmatex\">||[I \\to J \\qquad J \\wedge T \\to J' \\qquad J \\to \\neg E||]</marimo-tex></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "1492a1770b442ed8c68b44fcd0971d7d",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "50abb03790dca851cdf84c6862f99fbc",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"4-testes-do-modelo-e-invariante-esperado\">4. Testes do modelo e invariante esperado</h2>\n<span class=\"paragraph\">Antes de usar os algoritmos confirmamos com asserts o que o enunciado diz:</span>\n<ul>\n<li>o estado inicial n\u00e3o \u00e9 de erro;</li>\n<li>no estado inicial s\u00f3 est\u00e3o ativas as a\u00e7\u00f5es pedir_i (todos inativos) e passar_0 (o \u00fanico com testemunho);</li>\n<li>o processo 0 consegue chegar \u00e0 sec\u00e7\u00e3o cr\u00edtica em 2 passos.</li>\n</ul>\n<span class=\"paragraph\">Escrevemos tamb\u00e9m \u00e0 m\u00e3o o invariante que esperamos que os algoritmos descubram:</span>\n<marimo-tex class=\"arithmatex\">||[J_{\\text{esp}} \\equiv \\text{exatamente um } t_i \\;\\wedge\\; \\bigwedge_i (c_i \\to t_i) \\;\\wedge\\; \\bigwedge_i \\neg(w_i \\wedge c_i)||]</marimo-tex><span class=\"paragraph\">Se h\u00e1 um s\u00f3 testemunho e s\u00f3 quem o tem est\u00e1 na sec\u00e7\u00e3o cr\u00edtica, ent\u00e3o no m\u00e1ximo um processo est\u00e1 na sec\u00e7\u00e3o cr\u00edtica. Verificamos que <marimo-tex class=\"arithmatex\">||(J_{\\text{esp}}||)</marimo-tex> \u00e9 indutivo; mais \u00e0 frente usamo-lo para mostrar que os contra-exemplos da k-indu\u00e7\u00e3o s\u00e3o inacess\u00edveis.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "072b51da20d76561bac13b2454965230",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "88b8068d82cc8dad837e2d821f0d7dc4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"5-k-inducao-como-no-tp2\">5. k-indu\u00e7\u00e3o (como no TP2)</h2>\n<span class=\"paragraph\">Para cada k fazemos dois testes:</span>\n<ul>\n<li>Caso base: nenhum tra\u00e7o de k estados a partir de I atinge o erro,</li>\n</ul>\n<marimo-tex class=\"arithmatex\">||[I(s_0) \\wedge \\bigwedge_{p&lt;k-1} T(s_p, s_{p+1}) \\wedge \\bigvee_{p&lt;k} E(s_p) \\ \\text{insatisfaz\u00edvel}||]</marimo-tex><ul>\n<li>Passo indutivo: k estados seguidos seguros n\u00e3o podem ser seguidos por um estado de erro,</li>\n</ul>\n<marimo-tex class=\"arithmatex\">||[\\bigwedge_{p&lt;k} \\big(\\neg E(s_p) \\wedge T(s_p, s_{p+1})\\big) \\wedge E(s_k) \\wedge \\bigwedge_{p&lt;q\\le k} s_p \\ne s_q \\ \\text{insatisfaz\u00edvel}||]</marimo-tex><span class=\"paragraph\">A \u00faltima conjun\u00e7\u00e3o imp\u00f5e tra\u00e7os simples (todos os estados distintos), que \u00e9 o refor\u00e7o pedido no enunciado. O passo indutivo n\u00e3o usa o estado inicial, por isso pode partir de estados inacess\u00edveis. Quando \u00e9 satisfaz\u00edvel, o modelo \u00e9 um contra-exemplo ao passo indutivo (CTI).</span>\n<span class=\"paragraph\">Primeiro corremos <marimo-tex class=\"arithmatex\">||(k = 1, \\dots,||)</marimo-tex> K_MAX_INDUCAO para o N escolhido.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "382d3eefeac4a3c97a3c4a6192246a34",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "33b459a08d3ecf50ecc2eefe145ea505",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"51-o-contra-exemplo-e-porque-nao-e-acessivel\">5.1 O contra-exemplo e porque n\u00e3o \u00e9 acess\u00edvel</h3>\n<span class=\"paragraph\">Mostramos o CTI para k=1 e para o maior k testado. Para cada estado do CTI avaliamos o invariante esperado <marimo-tex class=\"arithmatex\">||(J_{\\text{esp}}||)</marimo-tex> da sec\u00e7\u00e3o 4. Como <marimo-tex class=\"arithmatex\">||(J_{\\text{esp}}||)</marimo-tex> \u00e9 verdadeiro no estado inicial e \u00e9 preservado por T, todos os estados acess\u00edveis o satisfazem. Logo, se o primeiro estado do CTI viola <marimo-tex class=\"arithmatex\">||(J_{\\text{esp}}||)</marimo-tex>, o CTI inteiro \u00e9 inacess\u00edvel: \u00e9 um tra\u00e7o que s\u00f3 existe porque o passo indutivo esquece o estado inicial.</span>\n<span class=\"paragraph\">Tipicamente o CTI come\u00e7a num estado com dois testemunhos (ou com um processo na sec\u00e7\u00e3o cr\u00edtica sem testemunho). Com dois testemunhos, os dois donos podem entrar na sec\u00e7\u00e3o cr\u00edtica. Como o espa\u00e7o de estados inacess\u00edveis cont\u00e9m caminhos simples longos, aumentar <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> s\u00f3 empurra o estado \"mau\" para mais longe no passado.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "52d9a7e958099d88b1893b844258ab52",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "be337473eb9a6638dd1695228170da5c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"6-pdr-com-o-pdr_liapy\">6. PDR com o pdr_lia.py</h2>\n<span class=\"paragraph\">Usamos a implementa\u00e7\u00e3o PDR do reposit\u00f3rio da disciplina (pdr_lia.py). Esse ficheiro \u00e9 um notebook marimo; carregamo-lo com app.embed() e tiramos de l\u00e1 a classe PDR, a classe CFA e a fun\u00e7\u00e3o e_modelo.</span>\n<span class=\"paragraph\">O pdr_lia.py trabalha com CHCs sobre inteiros, descritas por um CFA (locais e ramos com rela\u00e7\u00f5es <marimo-tex class=\"arithmatex\">||(\\tau(X, X')||)</marimo-tex>). Por isso traduzimos o nosso SFOTS:</span>\n<table>\n<thead>\n<tr>\n<th>SFOTS booleano</th>\n<th>CFA do pdr_lia.py</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>vari\u00e1vel <marimo-tex class=\"arithmatex\">||(w_i||)</marimo-tex>, <marimo-tex class=\"arithmatex\">||(c_i||)</marimo-tex>, <marimo-tex class=\"arithmatex\">||(t_i||)</marimo-tex></td>\n<td>vari\u00e1vel inteira com valor 0 ou 1</td>\n</tr>\n<tr>\n<td>estado inicial <marimo-tex class=\"arithmatex\">||(I||)</marimo-tex></td>\n<td>ramo system \u2192 ciclo com $X' = $ valores iniciais</td>\n</tr>\n<tr>\n<td>transi\u00e7\u00e3o <marimo-tex class=\"arithmatex\">||(T||)</marimo-tex></td>\n<td>ramo ciclo \u2192 ciclo com <marimo-tex class=\"arithmatex\">||(0 \\le X \\le 1 \\wedge T||)</marimo-tex></td>\n</tr>\n<tr>\n<td>erro <marimo-tex class=\"arithmatex\">||(E||)</marimo-tex></td>\n<td>ramo ciclo \u2192 error com <marimo-tex class=\"arithmatex\">||(0 \\le X \\le 1 \\wedge E \\wedge X' = X||)</marimo-tex></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">A restri\u00e7\u00e3o <marimo-tex class=\"arithmatex\">||(0 \\le X \\le 1||)</marimo-tex> impede o PDR de considerar valores inteiros que n\u00e3o correspondem a booleanos.</span>\n<span class=\"paragraph\">Aten\u00e7\u00e3o \u00e0 leitura do resultado: o pdr_lia.py responde sobre as CHCs. \"sat\" quer dizer que as CHCs t\u00eam modelo, logo o sistema \u00e9 seguro, e o modelo de <marimo-tex class=\"arithmatex\">||(P_{\\text{ciclo}}||)</marimo-tex> \u00e9 o invariante. \"unsat\" quer dizer que o erro \u00e9 alcan\u00e7\u00e1vel, e o resultado \u00e9 o caminho no CFA, que concretizamos num tra\u00e7o.</span>\n<span class=\"paragraph\">Para a verifica\u00e7\u00e3o independente traduzimos o invariante de volta para booleanos (cada inteiro x passa a <marimo-tex class=\"arithmatex\">||(\\text{If}(x_{\\text{bool}}, 1, 0)||)</marimo-tex>) e usamos a fun\u00e7\u00e3o da sec\u00e7\u00e3o 3.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ROlb",
+      "code_hash": "07c1b4acf23aa3f60826b25224420e50",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "qnkX",
+      "code_hash": "ccf572e3ab6712ac3e72be56e10ba4c1",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "TqIu",
+      "code_hash": "b580502c78639a17b466cb6016099a40",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "Vxnm",
+      "code_hash": "78d8fee9df14cb288f36a9b99635b668",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"7-interpolantes-e-invariantes-com-interpolantes-via-chcs\">7. Interpolantes e invariantes, com interpolantes via CHCs</h2>\n<span class=\"paragraph\">Algoritmo de McMillan (interpolantes e invariantes). Para cada profundidade k:</span>\n<ol>\n<li>BMC: se <marimo-tex class=\"arithmatex\">||(I(s_0) \\wedge T^{k} \\wedge \\bigvee_p E(s_p)||)</marimo-tex> \u00e9 satisfaz\u00edvel, h\u00e1 um tra\u00e7o de erro real.</li>\n<li>Caso contr\u00e1rio, come\u00e7amos com R = I e repetimos:<ul>\n<li><marimo-tex class=\"arithmatex\">||(A \\equiv R(s_0) \\wedge T(s_0,s_1)||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(B \\equiv T(s_1,\\dots,s_k) \\wedge \\bigvee_{p=1}^{k} E(s_p)||)</marimo-tex>;</li>\n<li>se <marimo-tex class=\"arithmatex\">||(A \\wedge B||)</marimo-tex> \u00e9 satisfaz\u00edvel (e <marimo-tex class=\"arithmatex\">||(R \\ne I||)</marimo-tex>), a sobre-aproxima\u00e7\u00e3o foi longe de mais: aumentamos k;</li>\n<li>sen\u00e3o calculamos um interpolante C(s_1) de (A, B), levamo-lo para s_0, e se <marimo-tex class=\"arithmatex\">||(C \\to R||)</marimo-tex> ent\u00e3o R \u00e9 um invariante indutivo; sen\u00e3o <marimo-tex class=\"arithmatex\">||(R \\leftarrow R \\vee C||)</marimo-tex>.</li>\n</ul>\n</li>\n</ol>\n<span class=\"paragraph\">C\u00e1lculo do interpolante via CHCs: procuramos um predicado P sobre as vari\u00e1veis partilhadas s_1 tal que</span>\n<marimo-tex class=\"arithmatex\">||[\\forall s_0 s_1.\\ A(s_0,s_1) \\to P(s_1) \\qquad\\qquad \\forall s_1 \\dots s_k.\\ P(s_1) \\wedge B(s_1,\\dots,s_k) \\to \\bot||]</marimo-tex><span class=\"paragraph\">Qualquer solu\u00e7\u00e3o destas duas cl\u00e1usulas de Horn \u00e9 um interpolante. Resolvemo-las com o solver HORN do Z3 (Spacer) e lemos P do modelo.</span>\n<span class=\"paragraph\">As itera\u00e7\u00f5es contadas s\u00e3o o n\u00famero de interpolantes calculados; registamos tamb\u00e9m o k final.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "DnEU",
+      "code_hash": "8d0d18b73467f7e2ca10d0d2d6c64703",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "ulZA",
+      "code_hash": "6b3278a012cb15a2d590da9b2896ed9f",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "ecfG",
+      "code_hash": "0cb47597fa6955b22c4dd42ccec1daa0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"8-spacer-o-problema-inteiro-como-chcs\">8. Spacer (o problema inteiro como CHCs)</h2>\n<span class=\"paragraph\">Para a compara\u00e7\u00e3o da al\u00ednea 5 usamos tamb\u00e9m o Spacer diretamente. A seguran\u00e7a do sistema \u00e9 equivalente \u00e0 exist\u00eancia de um predicado Inv que satisfaz</span>\n<marimo-tex class=\"arithmatex\">||[I(s) \\to Inv(s) \\qquad Inv(s) \\wedge T(s,s') \\to Inv(s') \\qquad Inv(s) \\wedge E(s) \\to \\bot||]</marimo-tex><span class=\"paragraph\">Usamos a interface Fixedpoint do Z3 com o motor spacer: a interroga\u00e7\u00e3o \"<marimo-tex class=\"arithmatex\">||(Inv \\wedge E||)</marimo-tex> \u00e9 deriv\u00e1vel?\" responde unsat quando o sistema \u00e9 seguro, e nesse caso pedimos a interpreta\u00e7\u00e3o de Inv (o invariante). Como n\u00famero de itera\u00e7\u00f5es usamos a profundidade m\u00e1xima atingida pelo Spacer (estat\u00edstica \"SPACER max depth\").</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Pvdt",
+      "code_hash": "082ff93853ee925ab65dd67a52c3fef5",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "ZBYS",
+      "code_hash": "51ceed56b957e01ff0efd0168365475e",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "aLJB",
+      "code_hash": "7490f159c4b67f1d972644d227f7a75b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"9-variante-com-regeneracao-do-testemunho\">9. Variante com regenera\u00e7\u00e3o do testemunho</h2>\n<span class=\"paragraph\">Juntamos a a\u00e7\u00e3o regenerar_i: um processo \u00e0 espera e sem testemunho pode criar um testemunho novo (\"recupera\u00e7\u00e3o de perda\"). Com isto podem existir dois testemunhos ao mesmo tempo e dois processos podem entrar na sec\u00e7\u00e3o cr\u00edtica.</span>\n<span class=\"paragraph\">Corremos os dois algoritmos (PDR do pdr_lia.py e interpolantes), que devem dar \"inseguro\", e apresentamos o tra\u00e7o de erro m\u00ednimo obtido com BMC (procuramos <marimo-tex class=\"arithmatex\">||(k = 0, 1, 2, \\dots||)</marimo-tex> e paramos no primeiro tra\u00e7o). Confirmamos que o \u00faltimo estado do tra\u00e7o \u00e9 de erro.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nHfw",
+      "code_hash": "49cdc4608cc2728b70f96eb21840edff",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "xXTn",
+      "code_hash": "8cb5d2e7f6fcf39d8dc9c3c640766648",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"10-comparacao-para-n-crescente\">10. Compara\u00e7\u00e3o para N crescente</h2>\n<span class=\"paragraph\">Para cada N em NS_COMPARACAO corremos os tr\u00eas algoritmos sobre o sistema original e registamos o tempo, o n\u00famero de itera\u00e7\u00f5es e a dimens\u00e3o do invariante. Cada invariante \u00e9 verificado de forma independente antes de entrar na tabela.</span>\n<table>\n<thead>\n<tr>\n<th>Algoritmo</th>\n<th>Itera\u00e7\u00f5es</th>\n<th>Dimens\u00e3o do invariante</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>PDR (pdr_lia.py)</td>\n<td>n\u00famero de frames</td>\n<td>n\u00famero de lemas</td>\n</tr>\n<tr>\n<td>Interpolantes</td>\n<td>n\u00famero de interpolantes calculados</td>\n<td>n\u00f3s da f\u00f3rmula</td>\n</tr>\n<tr>\n<td>Spacer</td>\n<td>profundidade m\u00e1xima atingida</td>\n<td>n\u00f3s da f\u00f3rmula</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Os valores por omiss\u00e3o s\u00e3o N = 2 e 3. Com N = 4 o PDR do pdr_lia.py e o algoritmo de interpolantes ficam bastante mais lentos (podem demorar alguns minutos).</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "AjVT",
+      "code_hash": "e2a759834b979da968dcbd04b70915ee",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "pHFh",
+      "code_hash": "acf4f23c508c0c24cc29fa3c6e1d376b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"11-discussao\">11. Discuss\u00e3o</h2>\n<span class=\"paragraph\">k-indu\u00e7\u00e3o. O caso base \u00e9 sempre v\u00e1lido (o sistema \u00e9 seguro), mas o passo indutivo falha para k pequenos porque parte de estados inacess\u00edveis: dois testemunhos, ou algu\u00e9m na sec\u00e7\u00e3o cr\u00edtica sem testemunho. Mesmo com tra\u00e7os simples, o k necess\u00e1rio \u00e9 o comprimento do maior caminho simples na zona inacess\u00edvel que leva ao erro. Em testes \u00e0 parte, com N = 2 a k-indu\u00e7\u00e3o s\u00f3 funciona a partir de k = 5, e com N = 3 ainda falha com k = 40. A propriedade n\u00e3o \u00e9 indutiva sozinha; precisa de ser refor\u00e7ada.</span>\n<span class=\"paragraph\">PDR (pdr_lia.py). Encontra esse refor\u00e7o de forma autom\u00e1tica: cada estado mau que se prova n\u00e3o ser alcan\u00e7\u00e1vel a partir do estado inicial vira um lema que o exclui. \u00c9 uma vers\u00e3o did\u00e1tica (sem indu\u00e7\u00e3o relativa, com uma pilha de obriga\u00e7\u00f5es), por isso precisa de muitos lemas e \u00e9 mais lento do que o Spacer, mas converge e o modelo passa na verifica\u00e7\u00e3o independente.</span>\n<span class=\"paragraph\">Interpolantes. Para este sistema basta k = 1: a cada itera\u00e7\u00e3o o interpolante acrescenta os estados alcan\u00e7\u00e1veis num passo, e o algoritmo p\u00e1ra quando o conjunto deixa de crescer. Por isso o n\u00famero de itera\u00e7\u00f5es acompanha a profundidade do espa\u00e7o de estados alcan\u00e7\u00e1veis, e o invariante, que \u00e9 uma disjun\u00e7\u00e3o de interpolantes, cresce muito depressa com N (em testes \u00e0 parte: cerca de 58, 300 e 1200 n\u00f3s para N = 2, 3, 4).</span>\n<span class=\"paragraph\">Spacer. \u00c9 uma implementa\u00e7\u00e3o otimizada de PDR para CHCs. Foi sempre o mais r\u00e1pido e deu os invariantes mais pequenos.</span>\n<span class=\"paragraph\">Variante com regenera\u00e7\u00e3o. A a\u00e7\u00e3o regenerar quebra o invariante \"um s\u00f3 testemunho\". Os dois algoritmos encontram tra\u00e7os de erro; no tra\u00e7o m\u00ednimo que o BMC encontrou, o processo 2 pede, regenera um testemunho e entra, e o processo 0 (dono do testemunho original) tamb\u00e9m entra.</span>\n<span class=\"paragraph\">Interpreta\u00e7\u00f5es escolhidas:</span>\n<ul>\n<li>O pdr_lia.py trabalha com inteiros e CFAs; traduzimos as vari\u00e1veis booleanas para inteiros 0/1 com um CFA de um s\u00f3 local de ciclo (sec\u00e7\u00e3o 6).</li>\n<li>\"N\u00famero de itera\u00e7\u00f5es\" e \"dimens\u00e3o do invariante\" n\u00e3o est\u00e3o definidos no enunciado; usamos as medidas da tabela da sec\u00e7\u00e3o 10.</li>\n<li>Os tempos dependem da m\u00e1quina e variam um pouco entre execu\u00e7\u00f5es.</li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "NCOB",
+      "code_hash": "90f81891e30417c274961d5d3070b66d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"12-conclusoes\">12. Conclus\u00f5es</h2>\n<ul>\n<li>O SFOTS do anel com testemunho \u00e9 seguro, mas a propriedade de exclus\u00e3o m\u00fatua n\u00e3o \u00e9 indutiva: a k-indu\u00e7\u00e3o simples falha para <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> pequenos.</li>\n<li>PDR (pdr_lia.py), interpolantes via CHCs e Spacer provam a seguran\u00e7a; os tr\u00eas invariantes passam na verifica\u00e7\u00e3o independente.</li>\n<li>Com regenera\u00e7\u00e3o do testemunho o sistema \u00e9 inseguro e os algoritmos encontram o tra\u00e7o de erro.</li>\n</ul>\n<span class=\"paragraph\">Tabela de resultados (gerada a partir das sec\u00e7\u00f5es anteriores):</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aqbW",
+      "code_hash": "eae1ed3aa35e3aff0e528003e7686185",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "TRpd",
+      "code_hash": "3ddfc8fac61b03185d8bd04457a764ac",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"utilizacao-de-llm\">Utiliza\u00e7\u00e3o de LLM</h2>\n<span class=\"paragraph\">Este trabalho contou com o aux\u00edlio de um modelo de linguagem (LLM) para esclarecimento de d\u00favidas te\u00f3ricas/praticas e de implementa\u00e7\u00e3o em Z3, revis\u00e3o e organiza\u00e7\u00e3o do c\u00f3digo/texto, e formata\u00e7\u00e3o em Markdown/LaTeX.</span>\n<ul>\n<li>Conversa de apoio: <a href=\"https://share.gemini.google/KqSkbKZ56Jxc\" rel=\"noopener noreferrer\" target=\"_blank\">https://share.gemini.google/KqSkbKZ56Jxc</a></li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}

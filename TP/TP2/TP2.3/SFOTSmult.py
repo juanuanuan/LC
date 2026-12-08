@@ -124,7 +124,7 @@ def _(mo):
 @app.cell
 def _(BitVec, BitVecs, Extract, ZeroExt):
     #n-bits
-    n = 4
+    n = 8
 
     #declaração de x,y,z
     x, y, z = BitVecs('x y z', n)
@@ -184,7 +184,6 @@ def _(And, Not, Solver, a, b, dom_pc, n_skip, pc, x, y, z):
         inits.pop()
 
     print(inits.assertions()) # só dom_pc e initcf
-
     return (initcfa,)
 
 

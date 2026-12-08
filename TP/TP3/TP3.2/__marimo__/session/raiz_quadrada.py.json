@@ -1,0 +1,35 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.25.0",
+    "script_metadata_hash": "aa99b824926f8ba09bc529ece311fae1"
+  },
+  "cells": [
+    {
+      "id": "setup",
+      "code_hash": "1d0db38904205bec4d6f6f6a1f6cec3e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Uaoj",
+      "code_hash": "04e71ba2c8847875071004efd2c9a7a3",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"tp23\">TP2.3</h1>\n<h2 id=\"grupo-19\">Grupo 19</h2>\n<span class=\"paragraph\">Jo\u00e3o Pontes, A111657</span>\n<span class=\"paragraph\">Jo\u00e3o Paulo, A110393</span>\n<span class=\"paragraph\">Objetivo:</span>\n<ol>\n<li>Identificar o CFA que representa o programa: os locais, as guardas, o\n   transformador de predicados \"weakest pre-condition\" de cada local e\n   os locais <code>error</code> e <code>stop</code>.</li>\n<li>Escrever os dois sistemas de CHCs, o orientado \u00e0s pr\u00e9-condi\u00e7\u00f5es e o\n   orientado \u00e0s p\u00f3s-condi\u00e7\u00f5es. Tentar resolv\u00ea-los com o Spacer em\n   <code>BitVec</code>, para <marimo-tex class=\"arithmatex\">||(w||)</marimo-tex> pequeno, e em <code>Int</code>; documentar os limites\n   encontrados.</li>\n<li>Determinar o maior <marimo-tex class=\"arithmatex\">||(B||)</marimo-tex>, em fun\u00e7\u00e3o de <marimo-tex class=\"arithmatex\">||(w||)</marimo-tex>, para o qual o local <code>error</code>\n   \u00e9 inacess\u00edvel. Provar que o programa \u00e9 seguro para esse <marimo-tex class=\"arithmatex\">||(B||)</marimo-tex> e\n   inseguro para <marimo-tex class=\"arithmatex\">||(B+1||)</marimo-tex>.</li>\n<li>Provar que o programa termina sempre, usando uma fun\u00e7\u00e3o de \"ranking\"\n   codificada em CHCs ou a metodologia dos \"look-aheads\".</li>\n</ol></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
