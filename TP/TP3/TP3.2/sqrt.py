@@ -762,5 +762,16 @@ def _(mo):
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ##Utilização de LLM's
+
+    - Foi utilizado o Gemini como auxílio na resolução do trabalho prático.
+    - https://share.gemini.google/fzBEQPXuooiq
+    """)
+    return
+
+
 if __name__ == "__main__":
     app.run()

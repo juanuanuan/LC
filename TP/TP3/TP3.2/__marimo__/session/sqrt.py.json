@@ -368,6 +368,19 @@
         }
       ],
       "console": []
+    },
+    {
+      "id": "gvPq",
+      "code_hash": "83a98a4882467f51662c6c4b29fb2585",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"utilizacao-de-llms\">Utiliza\u00e7\u00e3o de LLM's</h2>\n<ul>\n<li>Foi utilizado o Gemini como aux\u00edlio na resolu\u00e7\u00e3o do trabalho pr\u00e1tico.</li>\n<li><a href=\"https://share.gemini.google/fzBEQPXuooiq\" rel=\"noopener noreferrer\" target=\"_blank\">https://share.gemini.google/fzBEQPXuooiq</a></li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
     }
   ]
 }
