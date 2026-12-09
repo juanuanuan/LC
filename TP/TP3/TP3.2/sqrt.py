@@ -8,7 +8,7 @@
 
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.25.0"
 app = marimo.App(width="medium")
 
 
@@ -17,7 +17,8 @@ def _():
     import math, time
     import marimo as mo
     import z3
-    return (math, mo, time, z3,)
+
+    return math, mo, time, z3
 
 
 @app.cell
@@ -184,6 +185,7 @@ def _(z3):
                 for lp in self.branches()[l]:
                     linhas.append({"local": l, "comando T_l": txt[l], "→": lp, "guarda sw": gtxt[(l, lp)]})
             return linhas
+
     return (CFA,)
 
 
@@ -264,21 +266,25 @@ def _(mo):
 
 
 @app.cell
-def _(z3, time, bmc):
+def _(time, z3):
     class CHCs:
         def __init__(self, cfa, preds, clausulas, nome):
             self.cfa, self.preds, self.clausulas, self.nome = cfa, preds, clausulas, nome
 
 
     def createpreds(cfa, letra):
-        return {l: z3.Function(f"{letra}_{l}", *([cfa.sort] * 4), z3.BoolSort()) for l in cfa.LOCAIS}
+        return {
+            l: z3.Function(f"{letra}_{l}", *([cfa.sort] * len(cfa.VARS)), z3.BoolSort())
+            for l in cfa.LOCAIS
+        }
 
 
     def chcspre(cfa, com_post=True):
-        """P_l(X): pré-condição à entrada de l (antes de T_l). Exige P_l => wp_l(P)."""
+        """Sistema orientado às pré-condições: P_l é o estado à entrada de l (antes de T_l).
+        Cada ramo exprime P_l => wp_l(P)."""
         P = createpreds(cfa, "P")
         X, Xp = cfa.vars(), cfa.vars("'")
-        cl = [(cfa.pre(X), P["system"](*X))]  # Pre => P_system
+        cl = [(cfa.pre(X), P["system"](*X))]
         for l, succ in cfa.branches().items():
             for lp, g in succ.items():
                 # P_l(X) /\ T_l(X,X') /\ sw(X') => P_l'(X')
@@ -289,9 +295,11 @@ def _(z3, time, bmc):
 
 
     def chcspost(cfa, com_post=True):
-        """Q_l(X): pós-condição à saída de l (depois de T_l). Exige sp(Q_l e sw) => Q_l'."""
+        """Sistema orientado às pós-condições: Q_l é o estado à saída de l (depois de T_l).
+        Cada ramo exprime sp_l'(Q_l /\\ sw) => Q_l'."""
         Q = createpreds(cfa, "Q")
         X, Xp = cfa.vars(), cfa.vars("'")
+        # Pre(X) /\ T_system(X,X') => Q_system(X')
         cl = [(z3.And(cfa.pre(X), cfa.T("system", X, Xp)), Q["system"](*Xp))]
         for l, succ in cfa.branches().items():
             for lp, g in succ.items():
@@ -307,48 +315,54 @@ def _(z3, time, bmc):
         return z3.ForAll(vs, z3.Implies(corpo, cabeca))
 
 
-    def spacer(chcs, timeout=30):
-        """Devolve (resultado, modelo|contra-exemplo|None, tempo)."""
+    def spacer(chcs, timeout=30, bmc_fn=None):
+        """Devolve (resultado, modelo|contra-exemplo|motivo, tempo)."""
         s = z3.SolverFor("HORN")
         s.set("engine", "spacer")
         s.set("timeout", int(timeout * 1000))
         for c, h in chcs.clausulas:
             s.add(closeclause(chcs, c, h))
-        t0 = time.time()
+
+        t0 = time.perf_counter()
         r = s.check()
-        dt = time.time() - t0
+        dt = time.perf_counter() - t0
+
         if r == z3.sat:
             m = s.model()
             X = chcs.cfa.vars()
+            # sem model_completion: n, r, s, t têm de ficar livres na asserção
             modelo = {l: z3.simplify(m.eval(p(*X))) for l, p in chcs.preds.items()}
             return r, modelo, dt
+
         if r == z3.unsat:
-            cfa = chcs.cfa
-            traco = bmc(cfa, 4 * 2 ** (cfa.w // 2) + 10)
+            max_iter = int((2 ** (chcs.cfa.w / 2)) + 4)
+            k_steps = 4 * max_iter + 8
+            traco = bmc_fn(chcs.cfa, k_steps) if bmc_fn is not None else None
             return r, traco, dt
+
         return r, s.reason_unknown(), dt
 
 
+    def abstractvars(e, X):
+        """Troca as constantes n, r, s, t por Var(0..3) (formato esperado por substitute_funs)."""
+        return z3.substitute(e, *[(x, z3.Var(i, x.sort())) for i, x in enumerate(X)])
+
+
     def validatemodel(chcs, modelo, timeout=60):
-        """Substitui cada incógnita pelo modelo (fórmula sobre X = n,r,s,t) e verifica que
-        cada cláusula é válida. Serve também para invariantes escritos à mão."""
+        """Substitui cada incógnita pelo modelo (fórmula sobre X = n, r, s, t) e verifica
+        que cada cláusula é válida. Serve também para invariantes escritos à mão."""
         X0 = chcs.cfa.vars()
+        subs = [(chcs.preds[l], abstractvars(modelo[l], X0)) for l in chcs.preds]
         res = []
         for corpo, cab in chcs.clausulas:
-            subs = [(chcs.preds[l], z3.substitute_vars(abstractvars(modelo[l], X0))) for l in chcs.preds]
-            f = z3.substitute_funs(z3.Implies(corpo, cab), *[(p, b) for p, b in subs])
+            f = z3.substitute_funs(z3.Implies(corpo, cab), *subs)
             s = z3.Solver()
             s.set("timeout", int(timeout * 1000))
             s.add(z3.Not(f))
-            r = s.check()
-            res.append(r == z3.unsat)
+            res.append(s.check() == z3.unsat)
         return res
 
-
-    def abstractvars(e, X):
-        """Troca as constantes n,r,s,t por Var(0..3) (formato esperado por substitute_funs)."""
-        return z3.substitute(e, *[(x, z3.Var(i, x.sort())) for i, x in enumerate(X)])
-    return (CHCs, chcspost, chcspre, spacer, validatemodel,)
+    return CHCs, chcspost, chcspre, spacer, validatemodel
 
 
 @app.cell
@@ -394,7 +408,8 @@ def _(z3):
             if not z3.is_true(z3.simplify(z3.And(cfa.T(l, X, Xp), cfa.sw(l, lp, Xp)))):
                 return False
         return True
-    return (bmc, validatetrace,)
+
+    return (validatetrace,)
 
 
 @app.cell
@@ -416,7 +431,7 @@ def _(mo):
 
 
 @app.cell
-def _(bmax, CFA, TIMEOUT, chcspost, chcspre, mo, spacer, validatemodel, z3):
+def _(CFA, TIMEOUT, bmax, chcspost, chcspre, mo, spacer, validatemodel, z3):
     _linhas = []
     for _tipo, _ws in [("BitVec", [4, 6]), ("Int", [4, 6, 8])]:
         for _w in _ws:
@@ -436,17 +451,17 @@ def _(mo):
     mo.md(r"""
     **Limites observados** (z3 5.5, nos meus testes; os tempos podem variar):
 
-    - `BitVec` com pós-condição: `sat` só para $w=4$. Para $w\ge 6$, ambos os
-      sistemas esgotam o tempo (testei até 30 s). O invariante necessário,
-      $s=(r+1)^2$, é não-linear, e o Spacer generaliza mal sobre vetores de bits
-      com multiplicação.
-    - `Int` com pós-condição: resolve $w=4,6$ em poucos segundos, mas o tempo
-  varia entre execuções (numa corrida, o sistema pós com $w=6$ esgotou 30 s).
-  Para $w\ge 8$, ambos os sistemas dão `unknown`. A causa é a pós-condição
-  não-linear $r^2\le n<(r+1)^2$: o Spacer usa aritmética linear para
-  generalizar e acaba por esgotar o tempo.
-- Sem a pós-condição (só segurança, alínea 3), o problema fica linear em
-      `Int` e escala muito melhor.
+        - `BitVec` com pós-condição: `sat` só para $w=4$. Para $w\ge 6$, ambos os
+          sistemas esgotam o tempo (testei até 30 s). O invariante necessário,
+          $s=(r+1)^2$, é não-linear, e o Spacer generaliza mal sobre vetores de bits
+          com multiplicação.
+        - `Int` com pós-condição: resolve $w=4,6$ em poucos segundos, mas o tempo
+      varia entre execuções (numa corrida, o sistema pós com $w=6$ esgotou 30 s).
+      Para $w\ge 8$, ambos os sistemas dão `unknown`. A causa é a pós-condição
+      não-linear $r^2\le n<(r+1)^2$: o Spacer usa aritmética linear para
+      generalizar e acaba por esgotar o tempo.
+    - Sem a pós-condição (só segurança, alínea 3), o problema fica linear em
+          `Int` e escala muito melhor.
     """)
     return
 
@@ -472,7 +487,7 @@ def _(mo):
 
 
 @app.cell
-def _(math):
+def _():
     def runprogram(n, w):
         MAX = 2**w - 1
         r, s, t = 0, 1, 1
@@ -486,11 +501,12 @@ def _(math):
 
     def bmax(w):
         return (2 ** (w // 2) - 1) ** 2
-    return (bmax, runprogram,)
+
+    return bmax, runprogram
 
 
 @app.cell
-def _(bmax, runprogram, math, mo):
+def _(bmax, math, mo, runprogram):
     _linhas = []
     for _w in range(2, 13, 2):
         _ok, _primeiro = True, None
@@ -519,7 +535,18 @@ def _(mo):
 
 
 @app.cell
-def _(bmax, CFA, TIMEOUT, chcspost, chcspre, mo, spacer, validatemodel, validatetrace, z3):
+def _(
+    CFA,
+    TIMEOUT,
+    bmax,
+    chcspost,
+    chcspre,
+    mo,
+    spacer,
+    validatemodel,
+    validatetrace,
+    z3,
+):
     _linhas, tracos = [], {}
     for _tipo, _ws in [("BitVec", [4, 6]), ("Int", [4, 6, 8, 10])]:
         for _w in _ws:
@@ -554,7 +581,7 @@ def _(mo, tracos):
 
 
 @app.cell
-def _(bmax, CFA, TIMEOUT, chcspre, mo, spacer, z3):
+def _(CFA, TIMEOUT, bmax, chcspre, mo, spacer, z3):
     _cfa = CFA(6, bmax(6), "Int")
     _r, _m, _ = spacer(chcspre(_cfa, com_post=False), TIMEOUT)
     mo.md("**Modelo do Spacer** (sistema pré, `Int`, $w=6$, só segurança)\n\n" +
@@ -582,7 +609,7 @@ def _(mo):
 
 
 @app.cell
-def _(CFA, z3):
+def _(z3):
     def manualinvariant(cfa):
         """Interpretação das incógnitas P_l do sistema pré, escrita à mão."""
         X = cfa.vars()
@@ -598,11 +625,12 @@ def _(CFA, z3):
             "stop": cfa.post(X),
             "error": z3.BoolVal(False),
         }
+
     return (manualinvariant,)
 
 
 @app.cell
-def _(bmax, CFA, chcspre, manualinvariant, mo, time, validatemodel):
+def _(CFA, bmax, chcspre, manualinvariant, mo, time, validatemodel):
     _linhas = []
     for _tipo, _ws in [("Int", [8, 16, 32, 64]), ("BitVec", [8, 16])]:
         for _w in _ws:
@@ -648,7 +676,7 @@ def _(mo):
 
 
 @app.cell
-def _(chcspre, z3):
+def _(CHCs, chcspre, z3):
     def rho(cfa, X):
         n, r, s, t = X
         return n - s + 1
@@ -674,11 +702,23 @@ def _(chcspre, z3):
         cl.append((z3.And(P["loop"](*X), guarda), ge0))
         cl.append((z3.And(P["loop"](*X), guarda, it), dec))
         return CHCs(cfa, P, cl, "terminacao")
-    return (chcstermination, rho,)
+
+    return chcstermination, rho
 
 
 @app.cell
-def _(bmax, CFA, TIMEOUT, chcstermination, manualinvariant, mo, rho, spacer, validatemodel, z3):
+def _(
+    CFA,
+    TIMEOUT,
+    bmax,
+    chcstermination,
+    manualinvariant,
+    mo,
+    rho,
+    spacer,
+    validatemodel,
+    z3,
+):
     def checkranking(cfa, inv_loop):
         X, Xp = cfa.vars(), cfa.vars("'")
         n, r, s, t = X
@@ -704,7 +744,7 @@ def _(bmax, CFA, TIMEOUT, chcstermination, manualinvariant, mo, rho, spacer, val
             _linhas.append({"técnica": "invariante manual + SMT", "tipo": _tipo, "w": _w, "resultado": "—",
                             "verificado": checkranking(_cfa, manualinvariant(_cfa)["loop"]), "tempo (s)": "—"})
     mo.ui.table(_linhas, selection=None)
-    return (checkranking,)
+    return
 
 
 @app.cell
