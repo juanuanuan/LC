@@ -24,7 +24,12 @@ def _():
 @app.cell
 def _(mo):
     mo.md(r"""
-    # Trabalho Prático 3 — Exercício 2: Raiz quadrada inteira
+    #TP3.2
+
+    ##Grupo 19
+    João Pontes, A111657
+
+    João Paulo, A110393
 
     ```python
     INPUT  n
@@ -73,7 +78,7 @@ def _(mo):
     $W = 2w+2$ e restrinjo os valores de entrada a $[0,2^w-1]$. Com isto, nenhuma
     operação dá a volta: $s+t < 2^{w+1}$, e $r^2$ e $(r+1)^2$ ficam abaixo de
     $2^{2w+1}$ na pós-condição. Por isso, o erro é a comparação explícita
-    $s+t > 2^w-1$, igual à de `Int`. Preferi esta opção a `BVAddNoOverflow`
+    $s+t > 2^w-1$, igual à de `Int`. Preferimos esta opção a `BVAddNoOverflow`
     porque esse predicado não protege `r*r` na pós-condição.
     """)
     return
@@ -213,9 +218,9 @@ def _(mo):
     mo.md(r"""
     ### Transformadores `wp` de cada local
 
-    Como exemplo, aplico `wp` à família $P$ do invariante escrito à mão
-    (definido mais abaixo, na secção 3) e mostro $\mathsf{wp}_\ell(P)$ para cada
-    local. Também verifico que $P_\ell \Rightarrow \mathsf{wp}_\ell(P)$, que é
+    Como exemplo, aplica-se `wp` à família $P$ do invariante escrito à mão
+    (definido mais abaixo, na secção 3) e mostra-se $\mathsf{wp}_\ell(P)$ para cada
+    local. Verifica-se, também, que $P_\ell \Rightarrow \mathsf{wp}_\ell(P)$, que é
     exatamente a condição do sistema orientado às pré-condições.
     """)
     return
@@ -254,7 +259,7 @@ def _(mo):
       Juntam-se $Q_{stop}\Rightarrow\mathit{post}$ e $Q_{error}\Rightarrow\bot$.
 
     Os dois sistemas são gerados a partir do mesmo objeto `CFA`. O parâmetro
-    `com_post=False` retira a pós-condição, deixando só a segurança; uso-o na
+    `com_post=False` retira a pós-condição, deixando só a segurança; usa-se na
     alínea 3.
 
     `spacer(chcs, timeout)` devolve `(sat, modelo)`, `(unsat, traço)` ou
@@ -449,10 +454,10 @@ def _(CFA, TIMEOUT, bmax, chcspost, chcspre, mo, spacer, validatemodel, z3):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Limites observados** (z3 5.5, nos meus testes; os tempos podem variar):
+    **Limites observados** (z3 5.5, nos testes; os tempos podem variar):
 
         - `BitVec` com pós-condição: `sat` só para $w=4$. Para $w\ge 6$, ambos os
-          sistemas esgotam o tempo (testei até 30 s). O invariante necessário,
+          sistemas esgotam o tempo (foi testado até 30 s). O invariante necessário,
           $s=(r+1)^2$, é não-linear, e o Spacer generaliza mal sobre vetores de bits
           com multiplicação.
         - `Int` com pós-condição: resolve $w=4,6$ em poucos segundos, mas o tempo
@@ -461,7 +466,7 @@ def _(mo):
       não-linear $r^2\le n<(r+1)^2$: o Spacer usa aritmética linear para
       generalizar e acaba por esgotar o tempo.
     - Sem a pós-condição (só segurança, alínea 3), o problema fica linear em
-          `Int` e escala muito melhor.
+          `Int` e escala `muito melhor`.
     """)
     return
 
@@ -600,7 +605,7 @@ def _(mo):
     segurança e a correção parcial para $B=B_{max}(w)$. Pelo Capítulo 4, uma
     solução do sistema de CHCs garante que `error` é inacessível.
 
-    Nos meus testes, em `Int` a verificação demora segundos até $w=64$. Em
+    Nos testes, em `Int` a verificação demora segundos até $w=64$. Em
     `BitVec`, $w=16$ é rápido, $w=32$ demorou ~2 min, e $w=64$ esgota o tempo
     nas cláusulas com multiplicação: o "bit-blasting" de um multiplicador de 130
     bits é o fator limitante.
@@ -650,7 +655,7 @@ def _(mo):
 
     **Função de "ranking".** No local `loop`: $\rho(\mathsf X) = n - s + 1$.
 
-    Provo, para todo o estado **acessível** de `loop` em que a guarda $s\le n$ é
+    Provo, para todo o estado $(\mathsf X)$ **acessível** de `loop` em que a guarda $s\le n$ é
     verdadeira, que:
 
     1. $\rho(\mathsf X)\ge 0$;
@@ -661,8 +666,8 @@ def _(mo):
     cláusulas-consulta sobre $P_{loop}$. Se o Spacer encontra um modelo,
     $P_{loop}$ é um invariante que implica as duas condições. Nesta função, a
     segunda condição precisa de $t\ge 0$, ou seja, de um invariante, e não só da
-    guarda. Em `BitVec`, onde o Spacer não escala, reaproveito o invariante
-    escrito à mão da alínea 3 e verifico as duas condições diretamente com SMT.
+    guarda. Em `BitVec`, onde o Spacer não escala, é reaproveitado o invariante
+    escrito à mão da alínea 3 e verificam-se as duas condições diretamente com SMT.
 
     **Por que razão isto garante a terminação.** $\rho$ toma valores inteiros.
     Enquanto o ciclo continua, $\rho \ge 0$, e cada iteração diminui $\rho$ pelo
